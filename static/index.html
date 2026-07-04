@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Periscope — J7 Hub sensor control panel. Monitor and control all phone sensors from one dashboard." />
+  <title>Periscope — J7 Hub</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a0a0a'/><circle cx='16' cy='16' r='8' fill='%23e8000d'/></svg>" />
+</head>
+<body>
+
+  <!-- ── Login overlay ─────────────────────────────────────────── -->
+  <div id="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <h1 id="login-title">PERISCOPE</h1>
+    <p>J7 Hub Sensor Control Panel.<br>Enter your access token to continue.</p>
+    <form id="login-form" autocomplete="off">
+      <input
+        id="token-input"
+        type="password"
+        placeholder="Bearer token"
+        aria-label="Bearer token"
+        autocomplete="current-password"
+        required
+      />
+      <button id="login-btn" type="submit">Connect</button>
+    </form>
+    <span id="login-error" role="alert" aria-live="polite"></span>
+  </div>
+
+  <!-- ── Bridge-down banner ────────────────────────────────────── -->
+  <div id="bridge-banner" class="hidden" role="alert" aria-live="assertive">
+    <span class="banner-dot"></span>
+    SENSOR BRIDGE UNREACHABLE — CHECK TERMUX
+  </div>
+
+  <!-- ── Page header ───────────────────────────────────────────── -->
+  <header id="page-header">
+    <div>
+      <h1>PERISCOPE</h1>
+      <div class="subtitle">J7 HUB · SENSOR BRIDGE</div>
+    </div>
+    <div style="display: flex; gap: 1rem; align-items: center;">
+      <button id="stop-all-btn" class="btn btn-stop-all" title="Stop all sensors and reset UI" type="button">
+        STOP ALL SENSORS
+      </button>
+      <div id="bridge-status-badge" class="ok" aria-label="Bridge status">BRIDGE OK</div>
+    </div>
+  </header>
+
+  <!-- ── Tile grid ─────────────────────────────────────────────── -->
+  <main class="tile-grid" id="tile-grid" aria-label="Sensor controls">
+
+    <!-- Flashlight -->
+    <article class="tile tile--sm state-idle" data-sensor="flashlight" id="tile-flashlight">
+      <div class="tile-label">Flashlight</div>
+      <div class="tile-value" id="flash-value">
+        <span class="val-big">OFF</span>
+      </div>
+      <div class="tile-error" id="flash-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-primary" id="flash-toggle-btn" aria-label="Toggle flashlight">ON</button>
+      </div>
+    </article>
+
+    <!-- Vibration -->
+    <article class="tile tile--sm state-idle" data-sensor="vibration" id="tile-vibration">
+      <div class="tile-label">Vibration</div>
+      <div class="tile-value" id="vib-value">
+        <span class="val-big" id="vib-duration-display">500ms</span>
+      </div>
+      <div class="tile-error" id="vib-error"></div>
+      <div class="tile-controls" style="flex-direction:column;gap:6px;">
+        <div class="duration-presets" id="vib-presets">
+          <button class="btn-preset selected" data-ms="500">0.5s</button>
+          <button class="btn-preset" data-ms="1000">1s</button>
+          <button class="btn-preset" data-ms="2000">2s</button>
+        </div>
+        <button class="btn btn-primary" id="vib-fire-btn" aria-label="Fire vibration">BUZZ</button>
+      </div>
+    </article>
+
+    <!-- Battery -->
+    <article class="tile state-idle" data-sensor="battery" id="tile-battery">
+      <div class="tile-label">Battery</div>
+      <div class="tile-value" id="bat-value">
+        <span class="val-big">—%</span>
+      </div>
+      <div class="tile-error" id="bat-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-ghost" id="bat-refresh-btn" aria-label="Refresh battery">REFRESH</button>
+      </div>
+    </article>
+
+    <!-- Wi-Fi -->
+    <article class="tile state-idle" data-sensor="wifi" id="tile-wifi">
+      <div class="tile-label">Wi-Fi</div>
+      <div class="tile-value" id="wifi-value">
+        <span style="color:var(--text-muted);font-size:0.8rem;">No data</span>
+      </div>
+      <div class="tile-error" id="wifi-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-ghost" id="wifi-refresh-btn" aria-label="Refresh Wi-Fi">REFRESH</button>
+      </div>
+    </article>
+
+    <!-- GPS -->
+    <article class="tile state-idle" data-sensor="gps" id="tile-gps">
+      <div class="tile-label">GPS / Location</div>
+      <div class="tile-value" id="gps-value">
+        <span style="color:var(--text-muted);font-size:0.8rem;">No fix</span>
+      </div>
+      <div class="tile-error" id="gps-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-ghost" id="gps-refresh-btn" aria-label="Refresh GPS">REFRESH</button>
+      </div>
+    </article>
+
+    <!-- Speaker -->
+    <article class="tile state-idle" data-sensor="speaker" id="tile-speaker">
+      <div class="tile-label">Speaker / TTS</div>
+      <div class="tile-value" id="spk-value" style="flex:0;">
+        <textarea
+          class="speaker-input"
+          id="spk-text"
+          rows="3"
+          placeholder="Type something to say…"
+          aria-label="Text to speak"
+          maxlength="500"
+        ></textarea>
+      </div>
+      <div class="tile-error" id="spk-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-primary" id="spk-speak-btn" aria-label="Speak text">SPEAK</button>
+      </div>
+    </article>
+
+    <!-- Accelerometer -->
+    <article class="tile state-idle" data-sensor="accelerometer" id="tile-accelerometer">
+      <div class="tile-label">Accelerometer</div>
+      <div class="tile-value" id="acc-value">
+        <div class="val-row"><span class="val-label">X</span><span id="acc-x">—</span></div>
+        <div class="val-row"><span class="val-label">Y</span><span id="acc-y">—</span></div>
+        <div class="val-row"><span class="val-label">Z</span><span id="acc-z">—</span></div>
+      </div>
+      <div class="tile-error" id="acc-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-primary" id="acc-start-btn" aria-label="Start accelerometer">START</button>
+        <button class="btn btn-ghost"   id="acc-stop-btn"  aria-label="Stop accelerometer" disabled>STOP</button>
+      </div>
+    </article>
+
+    <!-- Proximity -->
+    <article class="tile tile--sm state-idle" data-sensor="proximity" id="tile-proximity">
+      <div class="tile-label">Proximity</div>
+      <div class="tile-value" id="prox-value">
+        <span class="val-big" id="prox-dist">—</span>
+        <span class="val-unit">cm</span>
+      </div>
+      <div class="tile-error" id="prox-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-primary" id="prox-start-btn" aria-label="Start proximity">START</button>
+        <button class="btn btn-ghost"   id="prox-stop-btn"  aria-label="Stop proximity" disabled>STOP</button>
+      </div>
+    </article>
+
+    <!-- Orientation -->
+    <article class="tile tile--sm state-idle" data-sensor="orientation" id="tile-orientation">
+      <div class="tile-label">Orientation</div>
+      <div class="tile-value" id="ori-value">
+        <span class="orientation-icon" id="ori-icon">↑</span>
+        <span style="font-size:0.7rem;color:var(--text-muted)" id="ori-label">Portrait</span>
+      </div>
+      <div class="tile-error" id="ori-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-primary" id="ori-start-btn" aria-label="Start orientation">START</button>
+        <button class="btn btn-ghost"   id="ori-stop-btn"  aria-label="Stop orientation" disabled>STOP</button>
+      </div>
+    </article>
+
+    <!-- Camera (wide tile) -->
+    <article class="tile tile--wide state-idle" data-sensor="camera" id="tile-camera">
+      <div class="tile-label">Camera</div>
+      <div class="camera-id-toggle" id="cam-id-toggle">
+        <button class="active" data-cam-id="0" aria-pressed="true">BACK</button>
+        <button data-cam-id="1" aria-pressed="false">FRONT</button>
+      </div>
+      <img class="camera-preview" id="cam-preview" alt="Camera capture" />
+      <div class="tile-error" id="cam-error"></div>
+      <div class="camera-controls tile-controls">
+        <button class="btn btn-primary" id="cam-open-btn"  aria-label="Open camera">OPEN</button>
+        <button class="btn btn-ghost"   id="cam-snap-btn"  aria-label="Take snapshot" disabled>SNAP</button>
+        <button class="btn btn-ghost"   id="cam-close-btn" aria-label="Close camera" disabled>CLOSE</button>
+        <button class="btn btn-save"    id="cam-save-btn"  aria-label="Save image" disabled>SAVE</button>
+      </div>
+    </article>
+
+    <!-- Microphone -->
+    <article class="tile state-idle" data-sensor="microphone" id="tile-microphone">
+      <div class="tile-label">Microphone</div>
+      <div class="tile-value" id="mic-value">
+        <div class="rec-indicator" id="mic-rec-indicator" aria-live="polite">
+          <span class="rec-dot"></span>
+          <span>RECORDING</span>
+        </div>
+        <div class="mic-audio-wrap" id="mic-audio-wrap">
+          <audio id="mic-audio" controls preload="none"></audio>
+        </div>
+      </div>
+      <div class="tile-error" id="mic-error"></div>
+      <div class="tile-controls">
+        <button class="btn btn-danger" id="mic-record-btn" aria-label="Start recording">RECORD</button>
+        <button class="btn btn-ghost"  id="mic-stop-btn"   aria-label="Stop recording" disabled>STOP</button>
+        <button class="btn btn-save"   id="mic-save-btn"   aria-label="Save recording" disabled>SAVE</button>
+      </div>
+    </article>
+
+  </main><!-- /.tile-grid -->
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

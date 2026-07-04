@@ -1,0 +1,572 @@
+/* ================================================================
+   style.css — Periscope visual design system
+   Dense bento tile grid. High contrast. Red = active/error only.
+   No shadows. No gradients. Flat, fast, widget-board aesthetic.
+   ================================================================ */
+
+/* ── Google Fonts ─────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+/* ── Design tokens ────────────────────────────────────────────── */
+:root {
+  --bg:           #0a0a0a;
+  --tile:         #111111;
+  --tile-light:   #efefef;
+  --text:         #ffffff;
+  --text-muted:   #888888;
+  --text-dark:    #0a0a0a;
+  --red:          #e8000d;   /* Active / Recording — solid fill */
+  --red-dim:      #3d0005;   /* Unavailable — dark bg with red border */
+  --red-border:   #8b0000;   /* Unavailable border colour */
+  --inuse:        #1a1a1a;   /* In Use — darker, de-emphasised tile */
+  --inuse-border: #2a2a2a;
+  --mono:         'IBM Plex Mono', monospace;
+  --sans:         'Inter', sans-serif;
+  --radius:       12px;
+  --gap:          8px;
+}
+
+/* ── Reset ────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button {
+  font-family: var(--sans);
+  cursor: pointer;
+  border: none;
+  outline: none;
+}
+input, textarea {
+  font-family: var(--sans);
+  outline: none;
+}
+img { display: block; max-width: 100%; }
+audio { width: 100%; }
+
+/* ── Login overlay ────────────────────────────────────────────── */
+#login-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+}
+#login-overlay h1 {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+#login-overlay p {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+  max-width: 320px;
+}
+#login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+#token-input {
+  background: var(--tile);
+  border: 1px solid #2a2a2a;
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  padding: 12px 14px;
+  width: 100%;
+}
+#token-input::placeholder { color: #444; }
+#login-btn {
+  background: var(--text);
+  color: var(--text-dark);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 12px 14px;
+  width: 100%;
+  transition: opacity 0.15s;
+}
+#login-btn:hover { opacity: 0.85; }
+#login-error {
+  color: var(--red);
+  font-size: 0.8rem;
+  text-align: center;
+  min-height: 1.2em;
+}
+
+/* ── Bridge-down banner ───────────────────────────────────────── */
+#bridge-banner {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#bridge-banner .banner-dot {
+  width: 8px; height: 8px;
+  background: #fff;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: pulse-dot 1s ease-in-out infinite;
+}
+#bridge-banner.hidden { display: none; }
+
+/* ── Page header ──────────────────────────────────────────────── */
+#page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 8px;
+  gap: 12px;
+}
+#page-header h1 {
+  font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+#page-header .subtitle {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+#bridge-status-badge {
+  font-size: 0.65rem;
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid #2a2a2a;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+#bridge-status-badge.ok    { border-color: #2a2a2a; color: #555; }
+#bridge-status-badge.down  { border-color: var(--red-border); color: var(--red); }
+
+/* ── Tile grid ────────────────────────────────────────────────── */
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+/* ── Base tile ────────────────────────────────────────────────── */
+.tile {
+  background: var(--tile);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 160px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+  border: 1px solid transparent;
+}
+
+/* Size variants */
+.tile--wide { grid-column: span 2; min-height: 180px; }
+.tile--sm   { min-height: 130px; }
+
+/* ── Tile label ───────────────────────────────────────────────── */
+.tile-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+/* ── Tile value display ───────────────────────────────────────── */
+.tile-value {
+  font-family: var(--mono);
+  font-size: clamp(0.85rem, 2.2vw, 1rem);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  flex: 1;
+  word-break: break-word;
+}
+.tile-value .val-big {
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  font-weight: 900;
+  font-family: var(--sans);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  display: block;
+}
+.tile-value .val-unit {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+}
+.tile-value .val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tile-value .val-label {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-width: 16px;
+}
+
+/* ── Error message inside tile ────────────────────────────────── */
+.tile-error {
+  font-size: 0.68rem;
+  color: var(--red-border);
+  font-family: var(--mono);
+  line-height: 1.3;
+  word-break: break-word;
+  display: none;
+}
+
+/* ── Tile controls row ────────────────────────────────────────── */
+.tile-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+/* ── Base button styles ───────────────────────────────────────── */
+.btn {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 8px;
+  padding: 7px 12px;
+  transition: opacity 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+.btn:hover  { opacity: 0.8; }
+.btn:active { opacity: 0.6; }
+
+.btn-primary {
+  background: var(--text);
+  color: var(--text-dark);
+}
+.btn-logout {
+  background: transparent;
+  color: #888;
+  padding: 0.5rem;
+}
+.btn-logout:hover {
+  background: #333;
+  color: #fff;
+}
+
+.btn-stop-all {
+  background: rgba(232, 0, 13, 0.1);
+  color: var(--accent);
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  border: 1px solid rgba(232, 0, 13, 0.3);
+}
+.btn-stop-all:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-save {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid #3a3a3a;
+  font-size: 0.65rem;
+}
+
+/* Disabled state */
+.btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+/* ── Preset duration buttons (vibration) ─────────────────────── */
+.duration-presets {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.duration-presets .btn-preset {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: #1e1e1e;
+  color: var(--text-muted);
+  border: 1px solid #2a2a2a;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.duration-presets .btn-preset.selected,
+.duration-presets .btn-preset:hover {
+  background: var(--text);
+  color: var(--text-dark);
+}
+
+/* ── Speaker text input ───────────────────────────────────────── */
+.speaker-input {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.8rem;
+  padding: 8px 10px;
+  width: 100%;
+  resize: none;
+}
+.speaker-input::placeholder { color: #444; }
+
+/* ── Camera tile ──────────────────────────────────────────────── */
+.camera-preview {
+  width: 100%;
+  border-radius: 8px;
+  background: #1a1a1a;
+  display: none;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+.camera-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Camera toggle (back/front) */
+.camera-id-toggle {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.camera-id-toggle button {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #1e1e1e;
+  color: var(--text-muted);
+  border: 1px solid #2a2a2a;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.camera-id-toggle button.active {
+  background: var(--text);
+  color: var(--text-dark);
+}
+
+/* ── Microphone tile ──────────────────────────────────────────── */
+.rec-indicator {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.mic-audio-wrap {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ── WiFi nearby list ─────────────────────────────────────────── */
+.wifi-nearby {
+  font-size: 0.62rem;
+  font-family: var(--mono);
+  color: var(--text-muted);
+  line-height: 1.6;
+  overflow: hidden;
+  max-height: 80px;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+/* ── GPS map link ─────────────────────────────────────────────── */
+.gps-link {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-family: var(--mono);
+  border-bottom: 1px solid #333;
+}
+.gps-link:hover { color: var(--text); }
+
+/* ════════════════════════════════════════════════════════════════
+   CARD STATES — Applied as classes on .tile
+   ════════════════════════════════════════════════════════════════ */
+
+/* Idle — default dark tile */
+.tile.state-idle {
+  background: var(--tile);
+  border-color: transparent;
+  opacity: 1;
+}
+.tile.state-idle .tile-label { color: var(--text-muted); }
+.tile.state-idle .tile-error { display: none; }
+
+/* Active — solid red fill */
+.tile.state-active {
+  background: var(--red);
+  border-color: transparent;
+  opacity: 1;
+}
+.tile.state-active .tile-label { color: rgba(255,255,255,0.65); }
+.tile.state-active .tile-value { color: #fff; }
+.tile.state-active .btn-ghost  { border-color: rgba(255,255,255,0.3); color: #fff; }
+.tile.state-active .tile-error { display: none; }
+
+/* In Use — dim tile, faded text, distinct border */
+.tile.state-inuse {
+  background: var(--inuse);
+  border-color: var(--inuse-border);
+  opacity: 1;
+}
+.tile.state-inuse .tile-label { color: #444; }
+.tile.state-inuse .tile-value { color: #555; }
+.tile.state-inuse .btn        { opacity: 0.5; }
+.tile.state-inuse::after {
+  content: 'IN USE';
+  position: absolute;
+  top: 10px; right: 10px;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #555;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.tile.state-inuse .tile-error { display: none; }
+
+/* Unavailable — dark tile, red border, red error text */
+.tile.state-unavailable {
+  background: var(--red-dim);
+  border-color: var(--red-border);
+  opacity: 1;
+}
+.tile.state-unavailable .tile-label { color: rgba(255,255,255,0.5); }
+.tile.state-unavailable .tile-value { color: rgba(255,255,255,0.4); }
+.tile.state-unavailable .tile-error { display: block; }
+.tile.state-unavailable::after {
+  content: 'UNAVAILABLE';
+  position: absolute;
+  top: 10px; right: 10px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--red-border);
+  border: 1px solid var(--red-border);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+/* ── Recording animation (mic tile active) ────────────────────── */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.25; transform: scale(0.75); }
+}
+.tile[data-sensor="microphone"].state-active .rec-dot {
+  animation: pulse-dot 1s ease-in-out infinite;
+}
+.tile[data-sensor="microphone"].state-active .rec-indicator {
+  display: flex;
+}
+
+/* ── Flashlight tile active (white on red) ────────────────────── */
+.tile[data-sensor="flashlight"].state-active .tile-value {
+  font-size: 2rem;
+  font-weight: 900;
+}
+
+/* ── Orientation display ──────────────────────────────────────── */
+.orientation-icon {
+  font-size: 2rem;
+  line-height: 1;
+  display: block;
+  transition: transform 0.3s;
+}
+
+/* ── Spinner (loading state during one-shot reads) ────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+.tile.state-active .spinner { border-color: rgba(255,255,255,0.3); border-top-color: #fff; }
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .tile-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding: 6px;
+  }
+  .tile--wide { grid-column: span 2; }
+  .tile { min-height: 140px; padding: 12px; }
+}
+
+@media (max-width: 320px) {
+  .tile-grid { grid-template-columns: 1fr; }
+  .tile--wide { grid-column: span 1; }
+}
+
+@media (min-width: 900px) {
+  .tile-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}
+
+@media (min-width: 1200px) {
+  .tile-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .tile { min-height: 180px; }
+}
